@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AI Strategy Lab — Metriche e Creazione del Valore (Sequenziale)</title>
+  <style>
+    :root{
+      --bg:#0b1220; --card:#111a2e; --text:#e8eefc; --muted:#a9b6d6;
+      --accent:#6aa6ff; --accent2:#7cf0c1; --border:rgba(255,255,255,.10);
+      --shadow:0 10px 30px rgba(0,0,0,.35); --radius:18px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --sans: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; font-family:var(--sans); color:var(--text);
+      background: radial-gradient(1200px 800px at 20% 10%, rgba(106,166,255,.22), transparent 55%),
+                  radial-gradient(1000px 700px at 90% 20%, rgba(124,240,193,.16), transparent 60%),
+                  linear-gradient(180deg, var(--bg), #070b14 70%);
+      min-height:100vh;
+    }
+    header{
+      padding:22px 18px 12px; max-width:1050px; margin:0 auto;
+      display:flex; gap:14px; align-items:flex-start; justify-content:space-between;
+    }
+    .brand{display:flex; gap:12px; align-items:flex-start;}
+    .logo{width:42px;height:42px;border-radius:12px;background: linear-gradient(135deg, var(--accent), var(--accent2)); box-shadow: var(--shadow);}
+    h1{margin:0;font-size:18px;letter-spacing:.2px}
+    .sub{margin-top:4px;color:var(--muted);font-size:13px;line-height:1.35}
+    .top-actions{display:flex; gap:10px; flex-wrap:wrap; justify-content:flex-end}
+    .btn{
+      border:1px solid var(--border); background: rgba(255,255,255,.04); color:var(--text);
+      padding:10px 12px; border-radius:12px; cursor:pointer; font-weight:700; font-size:13px;
+      transition:.15s; user-select:none;
+    }
+    .btn:hover{transform:translateY(-1px); background: rgba(255,255,255,.06)}
+    .btn.primary{background: linear-gradient(135deg, rgba(106,166,255,.35), rgba(124,240,193,.20)); border-color: rgba(106,166,255,.40);}
+    .btn.ghost{background: transparent}
+    .wrap{max-width:1050px; margin:0 auto; padding:0 18px 26px; display:grid; grid-template-columns: 1.35fr .95fr; gap:14px;}
+    @media (max-width: 980px){ .wrap{grid-template-columns: 1fr;} header{flex-direction:column; align-items:stretch} .top-actions{justify-content:flex-start}}
+    .card{background: rgba(17,26,46,.78); border:1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); overflow:hidden;}
+    .hd{padding:14px 16px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; gap:12px;
+      background: linear-gradient(180deg, rgba(255,255,255,.05), transparent);}
+    .hd .t{font-weight:900; letter-spacing:.25px; font-size:13px; text-transform:uppercase; color: rgba(232,238,252,.92);}
+    .pill{display:inline-flex; align-items:center; gap:8px; padding:6px 10px; border-radius:999px; font-size:12px;
+      border:1px solid var(--border); background: rgba(255,255,255,.03); color: var(--muted); white-space:nowrap;}
+    .pill b{color:var(--text)}
+    .progress{height:10px; border-radius:999px; background: rgba(255,255,255,.06); border:1px solid var(--border); overflow:hidden; flex: 1 1 auto; min-width: 160px;}
+    .bar{height:100%; width:0%; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width .25s ease;}
+    .bd{padding:16px}
+    .chat{
+      display:flex; flex-direction:column; gap:10px; max-height:60vh; overflow:auto; padding-right:6px;
+    }
+    .msg{
+      border:1px solid var(--border); background: rgba(255,255,255,.03);
+      border-radius:16px; padding:12px 12px; line-height:1.45; font-size:14px;
+      white-space:pre-wrap;
+    }
+    .msg.ai{border-color: rgba(124,240,193,.24); background: rgba(124,240,193,.06);}
+    .msg.user{border-color: rgba(106,166,255,.24); background: rgba(106,166,255,.06);}
+    textarea{
+      width:100%; padding:12px 12px; border-radius:14px; border:1px solid var(--border);
+      background: rgba(0,0,0,.22); color:var(--text); outline:none; resize:vertical; min-height: 90px;
+      font-size:14px; line-height:1.35;
+    }
+    .row{display:flex; gap:10px; flex-wrap:wrap; align-items:center; justify-content:space-between;}
+    .small{color:var(--muted); font-size:12px; line-height:1.4;}
+    .side{ padding:14px 16px; }
+    .callout{border:1px dashed rgba(106,166,255,.45); background: rgba(106,166,255,.08); padding:12px; border-radius:14px; font-size:13px; line-height:1.45;}
+    .spinner{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.25);border-top-color:rgba(255,255,255,.85);border-radius:50%;
+      animation:spin .8s linear infinite; vertical-align:-2px; margin-right:8px;}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .hidden{display:none!important}
+    .kbd{font-family:var(--mono); font-size:11px; border:1px solid var(--border); padding:4px 8px; border-radius:999px; color:var(--muted); background: rgba(255,255,255,.03);}
+  </style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo" aria-hidden="true"></div>
+    <div>
+      <h1>AI Strategy Lab — Metriche e Creazione del Valore</h1>
+      <div class="sub">Sequenziale stile ESG: a ogni <span class="kbd">Avanti</span> l’IA dà micro-feedback (2–4 righe) e poi la domanda successiva.</div>
+    </div>
+  </div>
+  <div class="top-actions">
+    <button class="btn ghost" id="btnExport">Esporta (JSON)</button>
+    <button class="btn ghost" id="btnReset">Reset</button>
+    <button class="btn primary" id="btnNextTop">Avanti</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="card">
+    <div class="hd">
+      <div class="t">Conversazione guidata</div>
+      <div class="row" style="flex:1;justify-content:flex-end">
+        <div class="pill"><b>Step</b> <span id="stepLabel">1</span>/8</div>
+        <div class="progress"><div class="bar" id="bar"></div></div>
+        <div class="pill"><b>Stato</b> <span id="saveLabel">salvato</span></div>
+      </div>
+    </div>
+    <div class="bd">
+      <div class="chat" id="chat"></div>
+
+      <div style="margin-top:12px">
+        <div class="small" id="inputHint"></div>
+        <textarea id="userInput" placeholder="Scrivi qui la tua risposta..."></textarea>
+        <div class="row" style="margin-top:10px">
+          <button class="btn" id="btnBack">Indietro</button>
+          <div style="display:flex; gap:10px; align-items:center;">
+            <span id="busy" class="small hidden"><span class="spinner"></span>IA in elaborazione...</span>
+            <button class="btn primary" id="btnNext">Avanti</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="small" style="margin-top:10px">
+        Regola: usa solo concetti del capitolo (creazione/cattura, stakeholder, metriche come linguaggio, materialità/trade-off, resilienza). No KPI tecnici, norme, finanza o strumenti operativi.
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="hd">
+      <div class="t">Scenario e regole</div>
+      <div class="pill"><b>Modalità</b> Netlify embedded</div>
+    </div>
+    <div class="side">
+      <div class="callout">
+        <strong>Scenario:</strong><br/>
+        Sei nel team di direzione di un’azienda di medie dimensioni in un settore competitivo e in trasformazione.
+        L’impresa ottiene risultati positivi nel breve periodo, ma la pressione competitiva aumenta e le scelte sono sempre più interdipendenti.
+        Il CEO ti chiede di chiarire <strong>come</strong> l’impresa intende creare valore nei prossimi anni, evitando dispersione di risorse e incoerenze.
+      </div>
+
+      <div style="margin-top:12px" class="small">
+        L’IA ti guida in modo progressivo: rispondi, ricevi micro-feedback, poi la domanda successiva.
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const API_ENDPOINT = "/.netlify/functions/chat";
+const TOTAL_STEPS = 8;
+const STORAGE_KEY = "ai_strategy_lab_value_sequential_v2_feedback";
+
+const PRIORITY_OPTIONS = [
+  "Efficienza operativa",
+  "Capacità di innovazione",
+  "Relazioni con stakeholder chiave",
+  "Scalabilità del modello",
+  "Resilienza e adattabilità"
+];
+
+const el = (id) => document.getElementById(id);
+
+let state = loadState() || {
+  step: 1,
+  chat: [],
+  answers: {
+    s1: "",
+    s2_priorities: [],
+    s2_why: "",
+    s3_obs: ["","",""],
+    s3_story: "",
+    s4_tradeoff: "",
+    s7_takeaway: ""
+  }
+};
+
+function saveState(showLabel=true){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  if(showLabel) el("saveLabel").textContent = "salvato";
+}
+function loadState(){
+  try{ const raw = localStorage.getItem(STORAGE_KEY); return raw ? JSON.parse(raw) : null; }
+  catch(e){ return null; }
+}
+function resetAll(){ localStorage.removeItem(STORAGE_KEY); location.reload(); }
+
+function addMsg(role, text){
+  state.chat.push({ role, text, ts: Date.now() });
+  renderChat();
+  saveState(false);
+}
+function renderChat(){
+  const chat = el("chat");
+  chat.innerHTML = "";
+  for(const m of state.chat){
+    const div = document.createElement("div");
+    div.className = "msg " + (m.role === "ai" ? "ai" : "user");
+    div.textContent = m.text;
+    chat.appendChild(div);
+  }
+  chat.scrollTop = chat.scrollHeight;
+}
+function setProgress(){
+  el("stepLabel").textContent = String(state.step);
+  const pct = Math.round((state.step-1)/(TOTAL_STEPS-1)*100);
+  el("bar").style.width = pct + "%";
+}
+function setBusy(on){
+  el("busy").classList.toggle("hidden", !on);
+  el("btnNext").disabled = on;
+  el("btnNextTop").disabled = on;
+  el("btnBack").disabled = on;
+}
+function setInputHint(text){ el("inputHint").textContent = text; }
+
+function validateCurrentInput(input){
+  const t = (input || "").trim();
+  if(state.step === 1 && t.length < 40) return "Risposta troppo breve: scrivi almeno 4–6 righe.";
+  if(state.step === 2){
+    const parts = t.split(/[;,]/).map(x=>x.trim()).filter(Boolean);
+    if(parts.length !== 2) return "Inserisci esattamente 2 priorità, separate da virgola o punto e virgola.";
+    const norm = (s)=>s.toLowerCase();
+    const ok = parts.every(p => PRIORITY_OPTIONS.some(o => norm(o) === norm(p)));
+    if(!ok) return "Le priorità devono essere scelte dalla lista: " + PRIORITY_OPTIONS.join(" | ");
+  }
+  if(state.step === 3 && t.length < 80) return "Motivazione troppo breve: almeno 6–10 righe.";
+  if(state.step === 4 && t.length < 30) return "Inserisci l’Osservabile 1 in modo concreto.";
+  if(state.step === 5 && t.length < 30) return "Inserisci l’Osservabile 2 in modo concreto.";
+  if(state.step === 6 && t.length < 30) return "Inserisci l’Osservabile 3 + 2–3 righe di narrazione.";
+  if(state.step === 7 && t.length < 80) return "Trade-off troppo breve: almeno 7–12 righe.";
+  if(state.step === 8 && t.length < 60) return "Takeaway troppo breve: almeno 4–6 righe.";
+  return null;
+}
+
+function commitAnswer(step, input){
+  const t = (input||"").trim();
+  const A = state.answers;
+
+  if(step === 1){ A.s1 = t; }
+  else if(step === 2){
+    const parts = t.split(/[;,]/).map(x=>x.trim()).filter(Boolean);
+    A.s2_priorities = parts;
+  }
+  else if(step === 3){ A.s2_why = t; }
+  else if(step === 4){ A.s3_obs[0] = t; }
+  else if(step === 5){ A.s3_obs[1] = t; }
+  else if(step === 6){
+    const lines = t.split("\n").map(x=>x.trim()).filter(Boolean);
+    if(lines.length >= 2){
+      A.s3_obs[2] = lines[0];
+      A.s3_story = lines.slice(1).join(" ");
+    } else {
+      A.s3_obs[2] = t;
+      A.s3_story = "";
+    }
+  }
+  else if(step === 7){ A.s4_tradeoff = t; }
+  else if(step === 8){ A.s7_takeaway = t; }
+}
+
+/**
+ * Build prompt: micro-feedback on the answer just given + next question.
+ */
+function buildMicroFeedbackAndNextQuestionPrompt(prevStep, userAnswer){
+  const A = state.answers;
+
+  const guard =
+`Usa ESCLUSIVAMENTE i concetti del capitolo “Metriche e Creazione del Valore”: valore come processo; creazione vs cattura; prospettiva multi-stakeholder; metriche come linguaggio/attenzione/narrazione; materialità e trade-off; orizzonte temporale; resilienza.
+NON usare: KPI tecnici, norme, reporting, finanza, budgeting, Balanced Scorecard/OKR operativi, calcoli o controllo di gestione.
+Rispondi in italiano, tono docente, molto concreto.`;
+
+  const context =
+`Scenario: azienda media in settore competitivo e in trasformazione; risultati buoni nel breve; serve chiarire come creare valore nel tempo evitando dispersione e incoerenze.`;
+
+  const next = prevStep + 1;
+
+  // Micro-feedback format (strict)
+  const fb =
+`Prima fai un MICRO-FEEDBACK (2–4 righe) sulla risposta dello studente allo Step ${prevStep}. 
+Deve contenere:
+- 1 punto forte (coerenza con concetti del capitolo)
+- 1 miglioramento (cosa rendere più esplicito o meno ambiguo)
+Niente prolissità.`;
+
+  // Next question per step
+  let question = "";
+  if(next === 2){
+    question =
+`Poi poni la DOMANDA per Step 2:
+Chiedi allo studente di scegliere ESATTAMENTE 2 priorità tra:
+${PRIORITY_OPTIONS.map(x=>"- " + x).join("\n")}
+Istruzioni: deve rispondere scrivendo due priorità separate da virgola o punto e virgola.`;
+  } else if(next === 3){
+    question =
+`Poi poni la DOMANDA per Step 3:
+Chiedi una motivazione (6–10 righe) sul perché le 2 priorità selezionate sono materiali per il valore nel medio-lungo termine.
+Suggerisci di collegare: creazione/cattura + stakeholder rilevanti + orizzonte temporale.`;
+  } else if(next === 4){
+    question =
+`Poi poni la DOMANDA per Step 4:
+Chiedi "Osservabile 1": un segnale concreto (non KPI) che renderebbe visibile la coerenza tra priorità e comportamenti/decisioni.`;
+  } else if(next === 5){
+    question =
+`Poi poni la DOMANDA per Step 5:
+Chiedi "Osservabile 2": diverso dal primo, complementare, legato a un'altra lente (stakeholder, apprendimento, resilienza, coerenza organizzativa).`;
+  } else if(next === 6){
+    question =
+`Poi poni la DOMANDA per Step 6:
+Chiedi "Osservabile 3": diverso dagli altri due.
+Richiedi anche 2–3 righe di narrazione che uniscano i tre osservabili come “linguaggio” delle priorità.`;
+  } else if(next === 7){
+    question =
+`Poi poni la DOMANDA per Step 7:
+Chiedi di esplicitare una rinuncia (cosa NON diventa prioritario) e il trade-off principale (7–12 righe).
+Chiedi di indicare guadagni/perdite, stakeholder impattati e implicazioni nel tempo (senza ESG normativo).`;
+  } else if(next === 8){
+    question =
+`Ora produci due blocchi (in questo ordine) basati su tutte le risposte raccolte:
+BLOCCO A — "Challenger review" (max 2200 caratteri): 3 punti di coerenza, 3 criticità/punti ciechi, 3 domande sfidanti.
+BLOCCO B — "Lezione finale" (max 2200 caratteri): idea di valore (creazione o cattura), ruolo delle metriche come linguaggio, trade-off principale e implicazioni nel tempo, 1 lezione chiave finale.
+Poi chiedi: "Scrivi ora 1 takeaway personale (4–6 righe) su cosa farai diversamente nel ragionare di valore/metriche."`;
+  } else {
+    question = `Step completato. Ringrazia e invita a esportare le risposte.`;
+  }
+
+  // Include necessary context for steps >=3
+  let dynamic = "";
+  if(prevStep >= 2){
+    dynamic += `\nRisposte finora:\n- Step 1: "${A.s1}"\n`;
+  }
+  if(prevStep >= 2){
+    dynamic += `- Priorità (Step 2): ${(A.s2_priorities||[]).join(" & ") || "(non ancora)"}\n`;
+  }
+  if(prevStep >= 3){
+    dynamic += `- Motivazione (Step 3): "${A.s2_why}"\n`;
+  }
+  if(prevStep >= 4){
+    dynamic += `- Osservabile 1: "${A.s3_obs[0]}"\n`;
+  }
+  if(prevStep >= 5){
+    dynamic += `- Osservabile 2: "${A.s3_obs[1]}"\n`;
+  }
+  if(prevStep >= 6){
+    dynamic += `- Osservabile 3: "${A.s3_obs[2]}"\n- Narrazione: "${A.s3_story}"\n`;
+  }
+  if(prevStep >= 7){
+    dynamic += `- Trade-off: "${A.s4_tradeoff}"\n`;
+  }
+
+  return `${guard}
+
+${context}
+
+RISPOSTA STUDENTE (Step ${prevStep}):
+"""${userAnswer}"""
+
+${dynamic}
+
+${fb}
+
+${question}
+
+Formato output:
+1) "Micro-feedback:" su una riga, poi 2–4 righe.
+2) Riga vuota.
+3) "Step ${next}:" su una riga, poi la richiesta in modo chiaro.`;
+}
+
+async function callAI(prompt){
+  const res = await fetch(API_ENDPOINT, {
+    method:"POST",
+    headers:{ "Content-Type":"application/json" },
+    body: JSON.stringify({ role: "sequencer", prompt })
+  });
+  if(!res.ok){
+    const txt = await res.text();
+    throw new Error(`Errore IA (${res.status}): ${txt}`);
+  }
+  const data = await res.json();
+  if(!data || !data.content) throw new Error("Risposta IA non valida.");
+  return data.content;
+}
+
+function setHintForStep(){
+  if(state.step === 1) setInputHint("Step 1: 4–6 righe sulla domanda strategica centrale.");
+  if(state.step === 2) setInputHint("Step 2: 2 priorità scelte dalla lista, separate da virgola o punto e virgola.");
+  if(state.step === 3) setInputHint("Step 3: motivazione (6–10 righe) su materialità nel tempo.");
+  if(state.step === 4) setInputHint("Step 4: Osservabile 1 (concreto, non KPI).");
+  if(state.step === 5) setInputHint("Step 5: Osservabile 2 (diverso dal primo).");
+  if(state.step === 6) setInputHint("Step 6: Osservabile 3 + a capo 2–3 righe di narrazione.");
+  if(state.step === 7) setInputHint("Step 7: rinuncia + trade-off (7–12 righe).");
+  if(state.step === 8) setInputHint("Step 8: takeaway personale (4–6 righe).");
+}
+
+async function next(){
+  const input = el("userInput").value;
+  const err = validateCurrentInput(input);
+  if(err){ alert(err); return; }
+
+  const prevStep = state.step;
+
+  // Commit & show user message
+  commitAnswer(prevStep, input);
+  addMsg("user", input);
+  el("userInput").value = "";
+
+  // Move step (cap at TOTAL_STEPS)
+  if(state.step < TOTAL_STEPS) state.step += 1;
+
+  setProgress();
+  setHintForStep();
+  saveState(false);
+
+  // AI: micro-feedback + next question (based on prevStep)
+  setBusy(true);
+  try{
+    const prompt = buildMicroFeedbackAndNextQuestionPrompt(prevStep, input);
+    const out = await callAI(prompt);
+    addMsg("ai", out);
+  }catch(e){
+    alert(e.message);
+  }finally{
+    setBusy(false);
+    saveState(false);
+  }
+}
+
+function back(){
+  if(state.step <= 1) return;
+  state.step -= 1;
+  setProgress();
+  setHintForStep();
+  saveState(false);
+  addMsg("ai", "Indietro: puoi rispondere di nuovo a questo step. La nuova risposta sovrascriverà la precedente.");
+}
+
+function exportJSON(){
+  const blob = new Blob([JSON.stringify(state, null, 2)], {type:"application/json"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "ai-strategy-lab-sequential.json";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+function init(){
+  setProgress();
+  setHintForStep();
+  renderChat();
+
+  if(!state.chat || state.chat.length === 0){
+    addMsg("ai",
+`Benvenuto. Faremo un esercizio guidato step-by-step sui concetti del capitolo “Metriche e Creazione del Valore”.
+
+Regole:
+- Usa solo concetti del capitolo (creazione/cattura, stakeholder, metriche come linguaggio, materialità/trade-off, resilienza).
+- Evita KPI tecnici, norme, finanza o strumenti operativi.
+
+Step 1 — In 4–6 righe: qual è la domanda strategica centrale nello scenario?`);
+    saveState(false);
+  }
+
+  el("btnNext").addEventListener("click", next);
+  el("btnNextTop").addEventListener("click", next);
+  el("btnBack").addEventListener("click", back);
+  el("btnReset").addEventListener("click", ()=>{ if(confirm("Resettare tutto?")) resetAll(); });
+  el("btnExport").addEventListener("click", exportJSON);
+
+  el("userInput").addEventListener("input", ()=>{
+    el("saveLabel").textContent = "in corso...";
+    setTimeout(()=> el("saveLabel").textContent = "salvato", 300);
+  });
+}
+
+init();
+</script>
+</body>
+</html>
